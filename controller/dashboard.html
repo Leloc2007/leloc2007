@@ -18,6 +18,7 @@
     }
   }
   * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
   body { margin: 0; font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); }
   header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 20px; max-width: 980px; margin: 0 auto; }
   header h1 { font-size: 20px; margin: 0; }
@@ -57,8 +58,15 @@
   label.check { display: flex; gap: 8px; align-items: center; }
   .sched { display: grid; grid-template-columns: auto 1fr; gap: 8px 12px; align-items: center; }
   .empty { text-align: center; padding: 48px 16px; color: var(--muted); }
-  #login { max-width: 360px; margin: 12vh auto; }
-  #login .card { display: grid; gap: 12px; }
+  #login { min-height: 100vh; display: grid; place-items: center; padding: 20px; }
+  #login .card { width: min(100%, 380px); display: grid; gap: 14px; padding: 28px 24px; box-shadow: 0 10px 30px rgba(0,0,0,.08); }
+  #login .logo { width: 56px; height: 56px; border-radius: 16px; background: var(--accent); color: #fff; display: grid; place-items: center; margin: 0 auto; }
+  #login h1 { margin: 0; font-size: 21px; text-align: center; }
+  #login .sub { margin: -6px 0 4px; text-align: center; color: var(--muted); font-size: 14px; }
+  .pwbox { position: relative; }
+  .pwbox input { width: 100%; padding: 12px 44px 12px 12px; font-size: 16px; }
+  .pwbox button { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); border: 0; background: transparent; padding: 6px 8px; font-size: 13px; color: var(--muted); }
+  #login .foot { text-align: center; color: var(--muted); font-size: 12px; }
   .err { color: var(--bad); font-size: 14px; min-height: 1em; }
   dialog { border: 1px solid var(--line); border-radius: 16px; background: var(--card); color: var(--text); max-width: 560px; width: calc(100% - 32px); }
   dialog::backdrop { background: rgba(0,0,0,.4); }
@@ -72,12 +80,20 @@
 <body>
 
 <div id="login" hidden>
-  <div class="card">
-    <h1 style="margin:0;font-size:20px">Quản lý máy của con</h1>
-    <input id="pw" type="password" placeholder="Mật khẩu của bố mẹ" autocomplete="current-password">
-    <button class="primary big" id="loginBtn">Đăng nhập</button>
-    <div class="err" id="loginErr"></div>
-  </div>
+  <form class="card" id="loginForm" autocomplete="off">
+    <div class="logo" aria-hidden="true">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+    </div>
+    <h1>KidGuard</h1>
+    <p class="sub">Quản lý máy của con · chỉ dành cho bố mẹ</p>
+    <div class="pwbox">
+      <input id="pw" type="password" placeholder="Nhập mật khẩu" autocomplete="current-password" aria-label="Mật khẩu">
+      <button type="button" id="pwToggle" aria-label="Hiện mật khẩu">Hiện</button>
+    </div>
+    <button class="primary big" id="loginBtn" type="submit">Đăng nhập</button>
+    <div class="err" id="loginErr" role="alert"></div>
+    <div class="foot">Tự đăng xuất khi đóng trình duyệt hoặc sau 15 phút không dùng.</div>
+  </form>
 </div>
 
 <div id="app" hidden>
@@ -127,7 +143,9 @@ const PRESETS = {
 };
 const DURATIONS = [[0, 'Đến khi đổi'], [15, '15 phút'], [30, '30 phút'], [60, '1 giờ'], [120, '2 giờ']];
 
-let token = localStorage.getItem('kg_token') || '';
+// Mỗi lần mở trình duyệt phải đăng nhập lại (không nhớ mật khẩu lâu dài)
+try { localStorage.removeItem('kg_token'); } catch {}
+let token = sessionStorage.getItem('kg_token') || '';
 let devices = [];
 let serverSkew = 0;
 const openSections = new Set();
@@ -138,22 +156,47 @@ function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.ad
 
 async function api(path, opts = {}) {
   const res = await fetch(path, { ...opts, headers: { 'Content-Type': 'application/json', 'X-Auth': token, ...(opts.headers || {}) } });
-  if (res.status === 401 && path !== '/api/login') { showLogin(); throw new Error('Cần đăng nhập'); }
+  if (res.status === 401 && path !== '/api/login') { showLogin('Phiên đăng nhập đã hết, vui lòng đăng nhập lại.'); throw new Error('Cần đăng nhập'); }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error || ('Lỗi ' + res.status));
   return data;
 }
 
-function showLogin() { $('#app').hidden = true; $('#login').hidden = false; $('#pw').focus(); }
+function showLogin(msg) {
+  token = ''; sessionStorage.removeItem('kg_token');
+  for (const d of document.querySelectorAll('dialog[open]')) d.close();
+  $('#app').hidden = true; $('#login').hidden = false;
+  $('#loginErr').textContent = msg || '';
+  $('#pw').value = ''; $('#pw').focus();
+}
+function loginErrorText(m) {
+  if (/sai mat khau/i.test(m)) return 'Sai mật khẩu, anh/chị thử lại.';
+  if (/nhieu lan/i.test(m)) return 'Nhập sai nhiều lần. Vui lòng đợi 1 phút rồi thử lại.';
+  if (/failed to fetch|networkerror/i.test(m)) return 'Không kết nối được máy bố mẹ.';
+  return m;
+}
+async function logout(msg) {
+  const t = token;
+  showLogin(msg);
+  if (t) { try { await fetch('/api/logout', { method: 'POST', headers: { 'X-Auth': t, 'Content-Type': 'application/json' }, body: '{}' }); } catch {} }
+}
+// Tự đăng xuất sau 15 phút không thao tác
+const IDLE_MS = 15 * 60 * 1000;
+let lastActive = Date.now();
+for (const ev of ['pointerdown', 'keydown', 'scroll', 'touchstart']) addEventListener(ev, () => { lastActive = Date.now(); }, { passive: true });
+setInterval(() => { if (token && !$('#app').hidden && Date.now() - lastActive > IDLE_MS) logout('Đã tự đăng xuất vì lâu không dùng.'); }, 30000);
 function showApp() { $('#login').hidden = true; $('#app').hidden = false; }
 
 async function login() {
   $('#loginErr').textContent = '';
+  if (!$('#pw').value) { $('#loginErr').textContent = 'Hãy nhập mật khẩu.'; return $('#pw').focus(); }
+  const btn = $('#loginBtn'); btn.disabled = true; btn.textContent = 'Đang đăng nhập…';
   try {
     const r = await api('/api/login', { method: 'POST', body: JSON.stringify({ password: $('#pw').value }) });
-    token = r.token; localStorage.setItem('kg_token', token); $('#pw').value = '';
+    token = r.token; sessionStorage.setItem('kg_token', token); $('#pw').value = ''; lastActive = Date.now();
     showApp(); refresh(); loadVersion();
-  } catch (e) { $('#loginErr').textContent = e.message; }
+  } catch (e) { $('#loginErr').textContent = loginErrorText(e.message); $('#pw').select(); }
+  btn.disabled = false; btn.textContent = 'Đăng nhập';
 }
 
 function fmtTime(ms) { return new Date(ms).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }); }
@@ -347,9 +390,9 @@ $('#devices').addEventListener('keydown', e => {
   if (e.target.dataset.act === 'rename') e.target.blur();
 });
 
-$('#loginBtn').onclick = login;
-$('#pw').addEventListener('keydown', e => { if (e.key === 'Enter') login(); });
-$('#logoutBtn').onclick = () => { localStorage.removeItem('kg_token'); token = ''; showLogin(); };
+$('#loginForm').addEventListener('submit', e => { e.preventDefault(); login(); });
+$('#pwToggle').onclick = () => { const p = $('#pw'), show = p.type === 'password'; p.type = show ? 'text' : 'password'; $('#pwToggle').textContent = show ? 'Ẩn' : 'Hiện'; p.focus(); };
+$('#logoutBtn').onclick = () => logout();
 $('#closeDlg').onclick = () => $('#addDlg').close();
 $('#copyBtn').onclick = async () => {
   try { await navigator.clipboard.writeText($('#setupCmd').textContent); toast('Đã sao chép'); }

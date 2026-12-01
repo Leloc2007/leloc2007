@@ -1,7 +1,8 @@
-# KidGuard – Tổng quan dự án (v1.2.1)
+# KidGuard – Tổng quan dự án (v1.3)
 
 ## Lịch sử phiên bản
 
+- **1.3** (02/12/2026): màn hình đăng nhập mới; token lưu trong `sessionStorage` (đóng trình duyệt là phải đăng nhập lại), tự đăng xuất sau 15 phút không thao tác, phiên trên máy chủ tối đa 12 giờ (phiên 30 ngày cũ bị rút ngắn khi khởi động), thêm `POST /api/logout`. Agent không đổi gì ngoài số phiên bản.
 - **1.2.1** (25/11/2026): máy TIN vẫn vào được Blooket vì hosts chỉ chặn `blooket.com` + `www.`, trong khi web chạy ở `play.blooket.com`. Thêm chính sách `URLBlocklist` cho Chrome / Edge / Cốc Cốc và `WebsiteFilter` cho Firefox (chặn cả tên miền con), hosts thêm các tên miền con hay gặp (`$SubHosts`). Cleanup gỡ các chính sách này.
 - **1.2** (24/11/2026): (1) Lịch theo từng ngày: `schedule.days` = mảng 7 phần tử `{start,end}`, `days[0]` = Chủ nhật … `days[6]` = Thứ 7; controller tự chuyển lịch cũ (wd/we) sang `days` khi đọc state, vẫn gửi kèm trường cũ cho agent chưa cập nhật. (2) Controller tự cập nhật: đọc `update.json` (version + danh sách tệp + sha256) tại `-UpdateUrl`, mặc định `https://raw.githubusercontent.com/Leloc2007/leloc2007/kidguard` (nhánh `kidguard` của repo Leloc2007/leloc2007); kiểm tra lúc khởi động, mỗi 6 giờ, và khi bấm nút trên dashboard (`POST /api/update-check`); tải xong thì chạy bản mới lồng trong tiến trình cũ. Agent sau khi tự cập nhật cũng chạy bản mới theo cách này. **Ra bản mới:** sửa code, tăng `$Version` ở cả controller.ps1 và agent.ps1, chạy `make-update.py`, đẩy `controller/`, `agent/`, `update.json` lên nhánh `kidguard`.
 - **1.1.1** (24/11/2026): Windows Defender trên máy con chặn file uninstall.ps1 (có đoạn gỡ chính sách trình duyệt + sửa hosts) làm setup dừng giữa chừng. Chuyển toàn bộ việc trả lại cài đặt sang `agent.ps1 -Cleanup`; uninstall.ps1 chỉ dừng task, gọi cleanup, xóa thư mục. Setup không dừng nếu không lưu được uninstall.ps1.
@@ -39,7 +40,7 @@ Laptop BỐ MẸ (controller)                     Laptop CỦA CON (agent, chạ
 
 - Không cần đăng nhập: `GET /`, `GET /setup`, `GET /uninstall`, `GET /agent/{agent|notify|uninstall}.ps1`, `POST /api/login`
 - Agent (header `X-Device-Id` + `X-Device-Key`): `POST /api/agent/enroll` (mã 6 số, hết hạn 30 phút), `POST /api/agent/checkin`
-- Bố mẹ (header `X-Auth`, phiên 30 ngày): `GET /api/devices`, `GET /api/info`, `POST /api/enroll-code`, `POST /api/devices/{id}` (name, mode auto/on/off + minutes, schedule, blockedSites, safeDns, antiBypass), `POST /api/devices/{id}/command` (lock, message, shutdown, restart, cancel), `DELETE /api/devices/{id}`
+- Bố mẹ (header `X-Auth`, phiên tối đa 12 giờ; `POST /api/logout` xoá phiên): `GET /api/devices`, `GET /api/info`, `POST /api/enroll-code`, `POST /api/devices/{id}` (name, mode auto/on/off + minutes, schedule, blockedSites, safeDns, antiBypass), `POST /api/devices/{id}/command` (lock, message, shutdown, restart, cancel), `DELETE /api/devices/{id}`
 
 ## Mặc định
 

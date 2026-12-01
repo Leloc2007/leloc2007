@@ -11,7 +11,7 @@ param(
     [string]$UpdateUrl = 'https://raw.githubusercontent.com/Leloc2007/leloc2007/kidguard'
 )
 $ErrorActionPreference = 'Stop'
-$Version = '1.2.1'
+$Version = '1.3'
 if (-not $DataDir) { $DataDir = Join-Path $PSScriptRoot 'data' }
 $StateFile = Join-Path $DataDir 'state.json'
 $LogFile = Join-Path $DataDir 'controller.log'
@@ -196,6 +196,7 @@ function Start-NewVersion {
     exit 0
 }
 
+$SessionMs = 12L * 3600 * 1000   # phien dang nhap toi da 12 gio (trang quan ly con tu dang xuat khi dong trinh duyet / 15 phut khong dung)
 $script:Enroll = @{ code = ''; expires = 0 }
 $script:LoginFails = 0
 $script:LoginLockUntil = 0
@@ -275,7 +276,7 @@ function Invoke-Route($ctx) {
         if ((Get-Sha256 ($script:State.salt + [string]$b.password)) -eq $script:State.passwordHash) {
             $script:LoginFails = 0
             $tok = New-RandomToken
-            $script:State.sessions[$tok] = $now + 30L * 24 * 3600 * 1000
+            $script:State.sessions[$tok] = $now + $SessionMs
             # don phien het han
             foreach ($k in @($script:State.sessions.Keys)) { if ([long]$script:State.sessions[$k] -lt $now) { $script:State.sessions.Remove($k) } }
             Save-State
@@ -285,6 +286,12 @@ function Invoke-Route($ctx) {
         if ($script:LoginFails -ge 5) { $script:LoginLockUntil = $now + 60000; $script:LoginFails = 0 }
         Start-Sleep -Seconds 1
         return Send-Response $ctx 401 @{ error = 'Sai mat khau.' }
+    }
+
+    if ($method -eq 'POST' -and $path -eq '/api/logout') {
+        $tok = [string]$req.Headers['X-Auth']
+        if ($tok -and $script:State.sessions.Contains($tok)) { $script:State.sessions.Remove($tok); Save-State }
+        return Send-Response $ctx 200 @{ ok = $true }
     }
 
     if ($path -like '/api/*' -and -not (Test-Auth $req)) { return Send-Response $ctx 401 @{ error = 'Can dang nhap.' } }
@@ -372,6 +379,8 @@ function Invoke-Route($ctx) {
 
 # ---------- chay ----------
 $script:State = Read-State
+# phien dang nhap cu (30 ngay, tu ban truoc 1.3) -> rut ngan con toi da 12 gio
+foreach ($k in @($script:State.sessions.Keys)) { $cap = (Get-NowMs) + $SessionMs; if ([long]$script:State.sessions[$k] -gt $cap) { $script:State.sessions[$k] = $cap } }
 if (Invoke-UpdateCheck) { Start-NewVersion }
 $listener = New-Object Net.HttpListener
 if ($LocalOnly) { $listener.Prefixes.Add("http://localhost:$Port/") } else { $listener.Prefixes.Add("http://+:$Port/") }
