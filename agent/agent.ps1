@@ -19,7 +19,7 @@ param(
     [string]$Dir = "$env:ProgramData\KidGuard"
 )
 $ErrorActionPreference = 'Stop'
-$Version = '1.3'
+$Version = '1.3.1'
 $ConfigFile = Join-Path $Dir 'agent.json'
 $CacheFile = Join-Path $Dir 'cache.json'
 $LogFile = Join-Path $Dir 'agent.log'

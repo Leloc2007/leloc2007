@@ -11,7 +11,7 @@ param(
     [string]$UpdateUrl = 'https://raw.githubusercontent.com/Leloc2007/leloc2007/kidguard'
 )
 $ErrorActionPreference = 'Stop'
-$Version = '1.3'
+$Version = '1.3.1'
 if (-not $DataDir) { $DataDir = Join-Path $PSScriptRoot 'data' }
 $StateFile = Join-Path $DataDir 'state.json'
 $LogFile = Join-Path $DataDir 'controller.log'
@@ -106,6 +106,21 @@ function Get-CleanDomain([string]$s) {
     $s = $s.TrimEnd('.')
     if ($s -match '^(?=.{3,253}$)([a-z0-9-]+\.)+[a-z]{2,}$') { return $s }
     return $null
+}
+# Canh bao khi trang quan ly chi mo o mang Private ma wifi dang dung lai la Public (may con se khong ket noi duoc)
+$script:NetWarn = @{ at = 0; value = '' }
+function Get-PublicNetWarning {
+    if ((Get-NowMs) - $script:NetWarn.at -lt 60000) { return $script:NetWarn.value }
+    $v = ''
+    try {
+        $rule = Get-NetFirewallRule -Name 'KidGuard-Controller' -ErrorAction Stop
+        if ([string]$rule.Profile -notmatch 'Public|Any') {
+            $pub = @(Get-NetConnectionProfile -ErrorAction Stop | Where-Object { $_.NetworkCategory -eq 'Public' } | ForEach-Object Name)
+            if ($pub.Count) { $v = $pub -join ', ' }
+        }
+    } catch {}
+    $script:NetWarn = @{ at = (Get-NowMs); value = $v }
+    return $v
 }
 function Get-LanIPs {
     @(Get-NetIPAddress -AddressFamily IPv4 -ErrorAction SilentlyContinue |
@@ -302,7 +317,7 @@ function Invoke-Route($ctx) {
         return Send-Response $ctx 200 ([ordered]@{ serverTime = $now; devices = $list })
     }
     if ($method -eq 'GET' -and $path -eq '/api/info') {
-        return Send-Response $ctx 200 ([ordered]@{ hostname = $env:COMPUTERNAME; port = $Port; ips = @(Get-LanIPs); version = $Version; update = $script:Update })
+        return Send-Response $ctx 200 ([ordered]@{ hostname = $env:COMPUTERNAME; port = $Port; ips = @(Get-LanIPs); version = $Version; update = $script:Update; publicNet = (Get-PublicNetWarning) })
     }
     if ($method -eq 'POST' -and $path -eq '/api/update-check') {
         $done = Invoke-UpdateCheck

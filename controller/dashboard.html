@@ -105,6 +105,7 @@
     </div>
   </header>
   <main>
+    <div id="netWarn" class="warnline" hidden style="margin-bottom:14px"></div>
     <div id="devices" class="grid"></div>
     <div class="muted" style="margin-top:20px;display:flex;flex-wrap:wrap;gap:8px;align-items:center">
       <span id="verNote">KidGuard</span>
@@ -410,6 +411,11 @@ $('#addBtn').onclick = async () => {
 };
 
 function showVersion(info) {
+  const w = $('#netWarn');
+  if (info.publicNet) {
+    w.innerHTML = `⚠ Wifi <b>${esc(info.publicNet)}</b> đang được Windows coi là mạng công cộng nên máy của con không kết nối được tới máy này. Nếu đây là wifi nhà: <b>Settings → Network &amp; internet → Wi-Fi → ${esc(info.publicNet)} → Private network</b>.`;
+    w.hidden = false;
+  } else w.hidden = true;
   const u = info.update || {}; const st = String(u.status || '');
   let note = 'chưa kiểm tra bản mới';
   if (st === 'moi nhat') note = 'đang dùng bản mới nhất';

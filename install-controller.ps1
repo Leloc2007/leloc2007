@@ -51,9 +51,21 @@ if ($setPw) {
 # 3. Cho phép mở cổng web và cho máy trong mạng nhà kết nối tới
 & netsh.exe http delete urlacl url="http://+:$Port/" 2>$null | Out-Null
 & netsh.exe http add urlacl url="http://+:$Port/" user="$User" | Out-Null
+# Trang quản lý chỉ mở ở mạng riêng (Private), để người dùng chung wifi quán cà phê / sân bay không thấy được.
+# Wifi nhà phải là Private thì máy của con mới kết nối tới được.
+$pub = @(Get-NetConnectionProfile -ErrorAction SilentlyContinue | Where-Object { $_.NetworkCategory -eq 'Public' })
+if ($pub.Count) {
+    Write-Host ''
+    Write-Host "Mạng đang dùng ($(($pub | ForEach-Object Name) -join ', ')) đang được Windows coi là mạng công cộng (Public)." -ForegroundColor Yellow
+    if ((Read-Host 'Đây có phải wifi nhà mình không? Nếu phải, KidGuard sẽ đặt nó là mạng riêng (Private). (c/k)') -match '^[cCyY]') {
+        foreach ($p in $pub) { Set-NetConnectionProfile -InterfaceIndex $p.InterfaceIndex -NetworkCategory Private; Write-Host "  Đã đặt '$($p.Name)' là mạng riêng." -ForegroundColor Green }
+    } else {
+        Write-Host '  Khi về nhà, hãy đặt wifi nhà là Private (Settings -> Network & internet -> Wi-Fi -> tên wifi -> Private network), nếu không máy của con sẽ không kết nối được.' -ForegroundColor Yellow
+    }
+}
 Remove-NetFirewallRule -Name 'KidGuard-Controller' -ErrorAction SilentlyContinue
 New-NetFirewallRule -Name 'KidGuard-Controller' -DisplayName 'KidGuard - Trang quan ly' -Direction Inbound -Action Allow `
-    -Protocol TCP -LocalPort $Port -RemoteAddress LocalSubnet -Profile Any | Out-Null
+    -Protocol TCP -LocalPort $Port -RemoteAddress LocalSubnet -Profile Private | Out-Null
 
 # 4. Tự chạy khi bố mẹ đăng nhập máy
 $ps = "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe"
