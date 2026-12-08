@@ -50,6 +50,7 @@
   summary { cursor: pointer; font-weight: 600; padding: 2px 0; }
   details > div { margin-top: 10px; display: grid; gap: 10px; }
   .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  textarea { font: inherit; color: inherit; width: 100%; border: 1px solid var(--line); background: var(--card); border-radius: 8px; padding: 7px 10px; resize: vertical; }
   .chip { background: var(--chip); border-radius: 999px; padding: 3px 4px 3px 10px; display: inline-flex; align-items: center; gap: 4px; font-size: 13px; }
   .chip button { border: 0; background: transparent; padding: 0 6px; font-size: 15px; line-height: 1; }
   .muted { color: var(--muted); font-size: 13px; }
@@ -239,6 +240,7 @@ function deviceCard(d) {
   const sc = d.schedule || {};
   const days = daysOf(sc);
   const sites = d.blockedSites || [];
+  const w = Object.assign({ enabled: false, always: false, minutes: 15, name: '', custom: [] }, d.water || {});
   const open = k => openSections.has(d.id + ':' + k) ? 'open' : '';
   const modeNote = d.mode === 'auto' ? 'Đang chạy theo lịch' : (d.mode === 'off' ? 'Đang tắt thủ công' : 'Đang bật thủ công') + (d.until ? ' đến ' + fmtTime(d.until) : '');
   return `
@@ -281,6 +283,21 @@ function deviceCard(d) {
       </div>
     </details>
 
+    <details data-sec="water" ${open('water')}>
+      <summary>Nhắc uống nước${w.enabled ? ' · mỗi ' + w.minutes + ' phút' : ' · đang tắt'}</summary>
+      <div>
+        <label class="check"><input type="checkbox" data-role="w-en" ${w.enabled ? 'checked' : ''}> Nhắc con uống nước khi con đang dùng máy</label>
+        <label class="check"><input type="checkbox" data-role="w-always" ${w.always ? 'checked' : ''}> Nhắc cả lúc máy đang bị chặn mạng (bỏ chọn = chỉ nhắc khi máy đang được vào mạng)</label>
+        <div class="row">
+          <span>Mỗi</span><select data-role="w-min">${[10, 15, 20, 30, 45, 60].map(m => `<option value="${m}" ${+w.minutes === m ? 'selected' : ''}>${m} phút</option>`).join('')}</select>
+          <span>· Gọi con là</span><input type="text" data-role="w-name" value="${esc(w.name)}" placeholder="vd: Tin" maxlength="30" style="width:120px">
+        </div>
+        <textarea data-role="w-custom" rows="3" placeholder="Lời nhắn thêm của bố mẹ (không bắt buộc), mỗi dòng một câu. Viết {ten} để chèn tên con, vd: {ten} ơi, uống nước rồi học tiếp nha!">${esc((w.custom || []).join('\n'))}</textarea>
+        <div class="muted">Mỗi lần nhắc là một câu khác nhau (có sẵn hơn 30 câu, cộng thêm lời nhắn của bố mẹ).</div>
+        <div class="row"><button class="primary" data-act="save-water">Lưu</button><button data-act="test-water">Thử nhắc ngay</button></div>
+      </div>
+    </details>
+
     <details data-sec="ctrl" ${open('ctrl')}>
       <summary>Điều khiển máy</summary>
       <div class="row">
@@ -297,7 +314,7 @@ function deviceCard(d) {
 
 function render(force) {
   const box = $('#devices');
-  if (!force && box.contains(document.activeElement) && /INPUT|SELECT/.test(document.activeElement.tagName)) return;
+  if (!force && box.contains(document.activeElement) && /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) return;
   const durs = {}; box.querySelectorAll('.card').forEach(c => { durs[c.dataset.id] = $('[data-role=dur]', c).value; });
   if (!devices.length) {
     box.innerHTML = '<div class="card empty">Chưa có máy nào.<br>Bấm <b>+ Thêm máy của con</b> để bắt đầu.</div>';
@@ -365,6 +382,18 @@ $('#devices').addEventListener('click', async e => {
     if (!confirm(`Xóa "${d.name}" khỏi danh sách?\n\nLưu ý: phần mềm trên máy con vẫn còn và giữ cài đặt cuối cùng. Muốn gỡ hẳn, hãy chạy lệnh gỡ cài đặt trên máy đó.`)) return;
     try { await api('/api/devices/' + encodeURIComponent(id), { method: 'DELETE' }); } catch (e) { alert(e.message); }
     return refresh(true);
+  }
+  if (act === 'save-water') {
+    const g = r => $(`[data-role=${r}]`, card);
+    const custom = g('w-custom').value.split('\n').map(s => s.trim()).filter(Boolean);
+    return update(id, { water: { enabled: g('w-en').checked, always: g('w-always').checked, minutes: +g('w-min').value, name: g('w-name').value.trim(), custom } }, 'Đã lưu nhắc uống nước');
+  }
+  if (act === 'test-water') {
+    try {
+      await api('/api/devices/' + encodeURIComponent(id) + '/command', { method: 'POST', body: JSON.stringify({ cmd: 'water', text: '' }) });
+      toast(d.online ? 'Máy của con sẽ hiện lời nhắc trong vài giây' : 'Máy đang ngoại tuyến, sẽ nhắc khi máy bật lại');
+    } catch (e) { alert(e.message); }
+    return;
   }
   if (act === 'cmd') {
     const cmd = btn.dataset.cmd; let text = '';

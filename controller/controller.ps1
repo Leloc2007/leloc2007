@@ -11,7 +11,7 @@ param(
     [string]$UpdateUrl = 'https://raw.githubusercontent.com/Leloc2007/leloc2007/kidguard'
 )
 $ErrorActionPreference = 'Stop'
-$Version = '1.3.1'
+$Version = '1.4'
 if (-not $DataDir) { $DataDir = Join-Path $PSScriptRoot 'data' }
 $StateFile = Join-Path $DataDir 'state.json'
 $LogFile = Join-Path $DataDir 'controller.log'
@@ -59,6 +59,7 @@ function Read-State {
     if ($null -eq $s.sessions) { $s.sessions = [ordered]@{} }
     # may them tu ban 1.0 / 1.1: lich chi co "ngay thuong / cuoi tuan" -> doi sang lich tung ngay
     foreach ($d in @($s.devices.Values)) {
+        if (-not $d.Contains('water') -or $null -eq $d.water) { $d['water'] = New-Water ([string]$d.name) }
         $sc = $d.schedule
         if ($null -ne $sc -and (-not $sc.Contains('days') -or @($sc.days).Count -ne 7)) {
             $sc['days'] = New-Days ([string]$sc.wdStart) ([string]$sc.wdEnd) ([string]$sc.weStart) ([string]$sc.weEnd)
@@ -87,7 +88,13 @@ function New-Device([string]$id, [string]$hostname) {
         mode = 'auto'; until = 0
         schedule = [ordered]@{ enabled = $true; days = (New-Days '07:00' '21:30' '08:00' '22:00'); wdStart = '07:00'; wdEnd = '21:30'; weStart = '08:00'; weEnd = '22:00' }
         blockedSites = @(); safeDns = $true; antiBypass = $true; lastBypass = ''; lastBypassAt = 0; commands = @()
+        water = (New-Water $hostname)
     }
+}
+# Nhac uong nuoc: mac dinh bat, 15 phut, goi con theo ten may (TIN -> Tin)
+function New-Water([string]$name) {
+    $n = ''; if ($name) { $n = (Get-Culture).TextInfo.ToTitleCase($name.ToLower()) }
+    return [ordered]@{ enabled = $true; always = $false; minutes = 15; name = $n; custom = @() }
 }
 # máy thêm từ bản 1.0 chưa có trường antiBypass -> mặc định bật
 function Get-AntiBypass($d) { if ($d.Contains('antiBypass')) { return [bool]$d.antiBypass } return $true }
@@ -278,7 +285,7 @@ function Invoke-Route($ctx) {
         Save-State
         return Send-Response $ctx 200 ([ordered]@{
                 serverTime = $now
-                config       = [ordered]@{ mode = $d.mode; until = $d.until; schedule = $d.schedule; blockedSites = @($d.blockedSites); safeDns = $d.safeDns; antiBypass = (Get-AntiBypass $d) }
+                config       = [ordered]@{ mode = $d.mode; until = $d.until; schedule = $d.schedule; blockedSites = @($d.blockedSites); safeDns = $d.safeDns; antiBypass = (Get-AntiBypass $d); water = $d.water }
                 commands     = $cmds
                 agentVersion = $Version
             })
@@ -341,7 +348,7 @@ function Invoke-Route($ctx) {
         if ($method -eq 'POST' -and $isCmd) {
             $b = Read-Body $req
             $cmd = [string]$b.cmd
-            if ($cmd -notin 'lock', 'message', 'shutdown', 'restart', 'cancel') { return Send-Response $ctx 400 @{ error = 'Lenh khong hop le.' } }
+            if ($cmd -notin 'lock', 'message', 'shutdown', 'restart', 'cancel', 'water') { return Send-Response $ctx 400 @{ error = 'Lenh khong hop le.' } }
             $text = ([string]$b.text)
             if ($text.Length -gt 500) { $text = $text.Substring(0, 500) }
             $d.commands = @($d.commands) + @([ordered]@{ id = (New-RandomToken 6); cmd = $cmd; text = $text; at = $now })
@@ -385,6 +392,19 @@ function Invoke-Route($ctx) {
             }
             if (Has-Prop $b 'safeDns') { $d.safeDns = [bool]$b.safeDns }
             if (Has-Prop $b 'antiBypass') { $d['antiBypass'] = [bool]$b.antiBypass }
+            if (Has-Prop $b 'water') {
+                $wb = $b.water; $w = $d.water
+                if (Has-Prop $wb 'enabled') { $w['enabled'] = [bool]$wb.enabled }
+                if (Has-Prop $wb 'always') { $w['always'] = [bool]$wb.always }
+                if (Has-Prop $wb 'minutes') {
+                    $m = 0; if (-not [int]::TryParse([string]$wb.minutes, [ref]$m) -or $m -lt 5 -or $m -gt 120) { return Send-Response $ctx 400 @{ error = 'So phut nhac phai tu 5 den 120.' } }
+                    $w['minutes'] = $m
+                }
+                if (Has-Prop $wb 'name') { $n = ([string]$wb.name).Trim(); if ($n.Length -gt 30) { $n = $n.Substring(0, 30) }; $w['name'] = $n }
+                if (Has-Prop $wb 'custom') {
+                    $w['custom'] = @(@($wb.custom) | ForEach-Object { ([string]$_).Trim() } | Where-Object { $_ } | ForEach-Object { if ($_.Length -gt 200) { $_.Substring(0, 200) } else { $_ } } | Select-Object -First 30)
+                }
+            }
             Save-State
             return Send-Response $ctx 200 (Get-PublicDevice $d)
         }

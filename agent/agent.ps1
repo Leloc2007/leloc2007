@@ -10,6 +10,7 @@
       tắt Opera / Brave / Tor / ứng dụng VPN, chặn trang tải các phần mềm đó
     - Tự cập nhật khi máy bố mẹ có phiên bản mới (v1.1)
     - Lịch dùng mạng theo từng ngày trong tuần (v1.2)
+    - Nhắc uống nước theo tên con, mỗi lần một câu khác, chỉ khi máy đang được vào mạng (v1.4)
   -DryRun: chỉ ghi log, không thay đổi gì trên máy (dùng để thử).
 #>
 param(
@@ -19,7 +20,7 @@ param(
     [string]$Dir = "$env:ProgramData\KidGuard"
 )
 $ErrorActionPreference = 'Stop'
-$Version = '1.3.1'
+$Version = '1.4'
 $ConfigFile = Join-Path $Dir 'agent.json'
 $CacheFile = Join-Path $Dir 'cache.json'
 $LogFile = Join-Path $Dir 'agent.log'
@@ -213,6 +214,81 @@ function Show-Notice([string]$text) {
     Start-ScheduledTask -TaskPath $TaskPath -TaskName 'KidGuard-Notify' -ErrorAction SilentlyContinue
 }
 
+# ---------- nhắc uống nước ----------
+# {ten} = tên con, {phut} = số phút giữa hai lần nhắc
+$WaterMsgs = @(
+    '{ten} ơi, đến giờ uống nước rồi! Uống vài ngụm nhé.'
+    'Nghỉ tay chút nào {ten}, đi uống một ly nước đi con.'
+    '{ten} ơi, não cũng cần nước để học giỏi đó. Uống nước nha!'
+    'Ting ting! Nhắc {ten}: uống nước ngay và luôn nhé.'
+    '{ten} đã uống nước chưa? Chưa thì uống liền nha con.'
+    'Cơ thể {ten} đang cần nước đó. Đứng dậy uống nước rồi quay lại nhé!'
+    '{phut} phút trôi qua rồi, {ten} uống một ngụm nước cho mát nha.'
+    '{ten} ơi, uống nước xong nhìn ra xa một chút cho mắt nghỉ nhé.'
+    'Bố mẹ nhắc {ten}: uống nước đều đặn để luôn khoẻ mạnh nha.'
+    'Thử thách nhỏ cho {ten}: uống hết nửa ly nước trong 1 phút!'
+    '{ten} giỏi lắm, giờ thưởng cho mình một ly nước mát nào.'
+    'Uống nước đi {ten} ơi, đầu óc sẽ tỉnh táo hơn đó.'
+    'Nhắc nhẹ {ten}: ly nước đang chờ con đó.'
+    '{ten} ơi, đứng dậy vươn vai, uống nước rồi ngồi tiếp nha.'
+    'Đã đến giờ nạp nước cho {ten} rồi!'
+    '{ten} có biết cơ thể mình khoảng 2/3 là nước không? Uống thêm nước nào!'
+    'Ngồi máy lâu rồi đó {ten}. Uống nước và cho mắt nghỉ 1 phút nha.'
+    'Một ngụm nước bây giờ sẽ giúp {ten} tập trung hơn đó.'
+    '{ten} ơi, bình nước của con đâu rồi? Uống vài ngụm nha.'
+    'Bố mẹ thương {ten}, nhớ uống nước nhé con!'
+    'Pin của {ten} sắp yếu rồi, sạc lại bằng một ly nước nào!'
+    '{ten} ơi, đợi khát mới uống là cơ thể đã thiếu nước rồi đó. Uống ngay nhé.'
+    'Giờ giải lao! {ten} uống nước, đi lại vài bước rồi quay lại nha.'
+    '{ten} nhớ uống nước lọc nha, hạn chế nước ngọt con nhé.'
+    'Cây cần nước để lớn, {ten} cũng vậy. Uống nước nào!'
+    '{ten} ơi, uống mỗi lần một ít, nhiều lần trong ngày là tốt nhất đó.'
+    'Siêu anh hùng {ten} cần nạp năng lượng: một ly nước!'
+    '{ten} uống nước xong thì chớp mắt 10 lần cho mắt đỡ mỏi nhé.'
+    'Đồng hồ nước báo giờ: {ten} uống nước thôi!'
+    '{ten} ngồi thẳng lưng, uống ngụm nước, rồi tiếp tục nha.'
+    'Uống nước nhé {ten}! Bố mẹ sẽ rất vui nếu con nhớ uống đều.'
+    'Ực ực ực... {ten} uống ba ngụm nước thật to nào!'
+)
+$script:WaterBag = New-Object System.Collections.Generic.List[string]
+$script:WaterLast = ''
+$script:WaterNext = 0
+function Get-WaterText($w) {
+    $name = ([string]$w.name).Trim(); if (-not $name) { $name = 'con' }
+    $mins = [int]$w.minutes; if ($mins -le 0) { $mins = 15 }
+    $all = @($WaterMsgs) + @($w.custom | Where-Object { "$_".Trim() } | ForEach-Object { "$_".Trim() })
+    # túi xáo trộn: dùng hết các câu rồi mới lặp lại, và không lặp đúng câu vừa nhắc
+    if ($script:WaterBag.Count -eq 0) {
+        foreach ($m in ($all | Sort-Object { Get-Random })) { $script:WaterBag.Add($m) }
+        if ($script:WaterBag.Count -gt 1 -and $script:WaterBag[0] -eq $script:WaterLast) { $script:WaterBag.Reverse() }
+    }
+    $pick = $script:WaterBag[0]; $script:WaterBag.RemoveAt(0); $script:WaterLast = $pick
+    return $pick.Replace('{ten}', $name).Replace('{phut}', [string]$mins)
+}
+function Show-Water($w) {
+    $text = Get-WaterText $w
+    Write-Log "Nhắc uống nước: $text"
+    if ($DryRun) { return }
+    [IO.File]::WriteAllText($MessageFile, "#water`n$text", (New-Object Text.UTF8Encoding $true))
+    Start-ScheduledTask -TaskPath $TaskPath -TaskName 'KidGuard-Notify' -ErrorAction SilentlyContinue
+}
+# Con đang dùng máy: có người đăng nhập và màn hình không khoá
+function Test-UserActive {
+    if (-not (Get-ConsoleUser)) { return $false }
+    if (Get-Process -Name LogonUI -ErrorAction SilentlyContinue) { return $false }
+    return $true
+}
+function Update-WaterReminder($eff) {
+    $w = $null; if ($script:Config) { $w = $script:Config.water }
+    # chỉ nhắc khi đang bật và con đang dùng máy; mặc định chỉ khi máy đang được vào mạng (trừ khi bố mẹ chọn nhắc cả lúc bị chặn mạng)
+    $netOk = [bool]$eff.allowed -or [bool]$w.always
+    if (-not $w -or -not [bool]$w.enabled -or -not $netOk -or -not (Test-UserActive)) { $script:WaterNext = 0; return }
+    $mins = [int]$w.minutes; if ($mins -lt 5) { $mins = 15 }
+    $now = Get-NowMs
+    if ($script:WaterNext -eq 0) { $script:WaterNext = $now + $mins * 60000; return }
+    if ($now -ge $script:WaterNext) { Show-Water $w; $script:WaterNext = $now + $mins * 60000 }
+}
+
 function Invoke-ParentCommand($c) {
     Write-Log "Lệnh: $($c.cmd) $($c.text)"
     if ($DryRun) { return }
@@ -222,6 +298,7 @@ function Invoke-ParentCommand($c) {
         'shutdown' { & shutdown.exe /s /t 60 /c 'Bo me da tat may. May se tat sau 60 giay.' }
         'restart' { & shutdown.exe /r /t 60 /c 'Bo me da yeu cau khoi dong lai. May se khoi dong lai sau 60 giay.' }
         'cancel' { & shutdown.exe /a }
+        'water' { $w = $null; if ($script:Config) { $w = $script:Config.water }; if (-not $w) { $w = @{ name = ''; minutes = 15 } }; Show-Water $w }
     }
 }
 
@@ -376,6 +453,7 @@ while ($true) {
         else { Show-Notice 'Bố mẹ đã tạm tắt Internet.' }
     }
     $prevAllowed = $eff.allowed
+    try { Update-WaterReminder $eff } catch { Write-Log "Lỗi nhắc uống nước: $($_.Exception.Message)" }
 
     $sites = @(); $safe = $false; $anti = $true
     if ($script:Config) {
