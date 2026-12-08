@@ -11,7 +11,7 @@ param(
     [string]$UpdateUrl = 'https://raw.githubusercontent.com/Leloc2007/leloc2007/kidguard'
 )
 $ErrorActionPreference = 'Stop'
-$Version = '1.4'
+$Version = '1.4.1'
 if (-not $DataDir) { $DataDir = Join-Path $PSScriptRoot 'data' }
 $StateFile = Join-Path $DataDir 'state.json'
 $LogFile = Join-Path $DataDir 'controller.log'
@@ -94,7 +94,7 @@ function New-Device([string]$id, [string]$hostname) {
 # Nhac uong nuoc: mac dinh bat, 15 phut, goi con theo ten may (TIN -> Tin)
 function New-Water([string]$name) {
     $n = ''; if ($name) { $n = (Get-Culture).TextInfo.ToTitleCase($name.ToLower()) }
-    return [ordered]@{ enabled = $true; always = $false; minutes = 15; name = $n; custom = @() }
+    return [ordered]@{ enabled = $true; minutes = 15; name = $n; custom = @() }
 }
 # máy thêm từ bản 1.0 chưa có trường antiBypass -> mặc định bật
 function Get-AntiBypass($d) { if ($d.Contains('antiBypass')) { return [bool]$d.antiBypass } return $true }
@@ -395,7 +395,6 @@ function Invoke-Route($ctx) {
             if (Has-Prop $b 'water') {
                 $wb = $b.water; $w = $d.water
                 if (Has-Prop $wb 'enabled') { $w['enabled'] = [bool]$wb.enabled }
-                if (Has-Prop $wb 'always') { $w['always'] = [bool]$wb.always }
                 if (Has-Prop $wb 'minutes') {
                     $m = 0; if (-not [int]::TryParse([string]$wb.minutes, [ref]$m) -or $m -lt 5 -or $m -gt 120) { return Send-Response $ctx 400 @{ error = 'So phut nhac phai tu 5 den 120.' } }
                     $w['minutes'] = $m

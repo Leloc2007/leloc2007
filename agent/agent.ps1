@@ -10,7 +10,7 @@
       tắt Opera / Brave / Tor / ứng dụng VPN, chặn trang tải các phần mềm đó
     - Tự cập nhật khi máy bố mẹ có phiên bản mới (v1.1)
     - Lịch dùng mạng theo từng ngày trong tuần (v1.2)
-    - Nhắc uống nước theo tên con, mỗi lần một câu khác, chỉ khi máy đang được vào mạng (v1.4)
+    - Nhắc uống nước theo tên con, mỗi lần một câu khác, cả khi máy đang bị chặn mạng (v1.4)
   -DryRun: chỉ ghi log, không thay đổi gì trên máy (dùng để thử).
 #>
 param(
@@ -20,7 +20,7 @@ param(
     [string]$Dir = "$env:ProgramData\KidGuard"
 )
 $ErrorActionPreference = 'Stop'
-$Version = '1.4'
+$Version = '1.4.1'
 $ConfigFile = Join-Path $Dir 'agent.json'
 $CacheFile = Join-Path $Dir 'cache.json'
 $LogFile = Join-Path $Dir 'agent.log'
@@ -280,9 +280,8 @@ function Test-UserActive {
 }
 function Update-WaterReminder($eff) {
     $w = $null; if ($script:Config) { $w = $script:Config.water }
-    # chỉ nhắc khi đang bật và con đang dùng máy; mặc định chỉ khi máy đang được vào mạng (trừ khi bố mẹ chọn nhắc cả lúc bị chặn mạng)
-    $netOk = [bool]$eff.allowed -or [bool]$w.always
-    if (-not $w -or -not [bool]$w.enabled -or -not $netOk -or -not (Test-UserActive)) { $script:WaterNext = 0; return }
+    # nhắc khi đang bật và con đang dùng máy (có mạng hay bị chặn mạng đều nhắc)
+    if (-not $w -or -not [bool]$w.enabled -or -not (Test-UserActive)) { $script:WaterNext = 0; return }
     $mins = [int]$w.minutes; if ($mins -lt 5) { $mins = 15 }
     $now = Get-NowMs
     if ($script:WaterNext -eq 0) { $script:WaterNext = $now + $mins * 60000; return }

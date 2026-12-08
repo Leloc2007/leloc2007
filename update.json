@@ -1,17 +1,17 @@
 {
-  "version": "1.4",
+  "version": "1.4.1",
   "files": [
     {
       "path": "controller/controller.ps1",
-      "sha256": "3cd0d424929dc7e21c531250e344f01e6656fc8371efa3d23d941cb01a254a12"
+      "sha256": "9cfdd06fd0fa70d903f4b50055fc3a1d544a263ee40f6822d6ac770cc913c927"
     },
     {
       "path": "controller/dashboard.html",
-      "sha256": "bfdbcbdbf0a3179a804170ae202702d29659cf25c3fa5dd7b2145936197a57b9"
+      "sha256": "88c045e69dc21201aa76cb989bbe0d3f3f0c22451c55a5d46767668e8a396692"
     },
     {
       "path": "agent/agent.ps1",
-      "sha256": "0cd9d3fa5d0414ba9687c60f1444cf4ed47e1429eb773753a7c7c997fde43b28"
+      "sha256": "ccb389b3409340a6af970b1f1cff7dc720223c1a725d0eb53e39216b7700f582"
     },
     {
       "path": "agent/notify.ps1",

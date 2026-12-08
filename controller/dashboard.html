@@ -240,7 +240,7 @@ function deviceCard(d) {
   const sc = d.schedule || {};
   const days = daysOf(sc);
   const sites = d.blockedSites || [];
-  const w = Object.assign({ enabled: false, always: false, minutes: 15, name: '', custom: [] }, d.water || {});
+  const w = Object.assign({ enabled: false, minutes: 15, name: '', custom: [] }, d.water || {});
   const open = k => openSections.has(d.id + ':' + k) ? 'open' : '';
   const modeNote = d.mode === 'auto' ? 'Đang chạy theo lịch' : (d.mode === 'off' ? 'Đang tắt thủ công' : 'Đang bật thủ công') + (d.until ? ' đến ' + fmtTime(d.until) : '');
   return `
@@ -287,7 +287,6 @@ function deviceCard(d) {
       <summary>Nhắc uống nước${w.enabled ? ' · mỗi ' + w.minutes + ' phút' : ' · đang tắt'}</summary>
       <div>
         <label class="check"><input type="checkbox" data-role="w-en" ${w.enabled ? 'checked' : ''}> Nhắc con uống nước khi con đang dùng máy</label>
-        <label class="check"><input type="checkbox" data-role="w-always" ${w.always ? 'checked' : ''}> Nhắc cả lúc máy đang bị chặn mạng (bỏ chọn = chỉ nhắc khi máy đang được vào mạng)</label>
         <div class="row">
           <span>Mỗi</span><select data-role="w-min">${[10, 15, 20, 30, 45, 60].map(m => `<option value="${m}" ${+w.minutes === m ? 'selected' : ''}>${m} phút</option>`).join('')}</select>
           <span>· Gọi con là</span><input type="text" data-role="w-name" value="${esc(w.name)}" placeholder="vd: Tin" maxlength="30" style="width:120px">
@@ -386,7 +385,7 @@ $('#devices').addEventListener('click', async e => {
   if (act === 'save-water') {
     const g = r => $(`[data-role=${r}]`, card);
     const custom = g('w-custom').value.split('\n').map(s => s.trim()).filter(Boolean);
-    return update(id, { water: { enabled: g('w-en').checked, always: g('w-always').checked, minutes: +g('w-min').value, name: g('w-name').value.trim(), custom } }, 'Đã lưu nhắc uống nước');
+    return update(id, { water: { enabled: g('w-en').checked, minutes: +g('w-min').value, name: g('w-name').value.trim(), custom } }, 'Đã lưu nhắc uống nước');
   }
   if (act === 'test-water') {
     try {
