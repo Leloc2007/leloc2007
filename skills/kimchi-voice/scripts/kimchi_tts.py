@@ -35,6 +35,7 @@ DEFAULTS = {
     "max_candidates": 6,        # verify=asr: nếu chưa bản nào khớp chữ thì tạo thêm tới số này
     "max_cer": 0.03,            # verify=asr: ngưỡng coi là đọc đúng chữ
     "verify": "speaker",        # off | speaker | asr  (asr cần faster-whisper)
+    "speaker_check": True,      # False = máy ít RAM (<3 GB): không chấm giống giọng, verify=asr chỉ chọn theo chữ
     "asr_model": "large-v3-turbo",
     "temperature": 0.8,
     "top_k": 25,
@@ -160,8 +161,10 @@ class KimChiVoice:
                     break
                 p = self._one(spoken, td, i)
                 info = {"file": p}
-                if verify in ("speaker", "asr"):
+                if verify == "speaker" or (verify == "asr" and cfg.get("speaker_check", True)):
                     info["spk"] = self._speaker_score(p)
+                else:
+                    info["spk"] = 0.0
                 if verify == "asr":
                     info["cer"], info["heard"] = self._asr_cer(p, spoken)
                 cands.append(info)
@@ -177,7 +180,7 @@ class KimChiVoice:
             finish_mp3(best["file"], out_mp3, cfg)
         rep = {"text": text, "spoken": spoken, "out": str(out_mp3), "seconds": round(time.time() - t0, 2),
                "candidates": len(cands)}
-        if "spk" in best:
+        if best.get("spk"):
             rep["speaker_score"] = round(best["spk"], 3)
         if "cer" in best:
             rep["cer"] = round(best["cer"], 3)
@@ -228,6 +231,8 @@ def main():
         except ImportError:
             print("[kimchi] Chưa cài faster-whisper (pip install -r requirements-verify.txt) -> dùng verify=speaker", file=sys.stderr)
             cfg["verify"] = "speaker"
+    if cfg.get("verify") == "speaker" and not cfg.get("speaker_check", True):
+        cfg["candidates"], cfg["verify"] = 1, "off"  # không chấm được thì tạo nhiều bản cũng vô ích
     if not cfg.get("voice_dir"):
         sys.exit("Chưa chỉ định hồ sơ giọng: --voice, voice_dir trong config, hoặc biến môi trường KIMCHI_VOICE_DIR")
 

@@ -12,6 +12,7 @@ max_candidates = 6        # với verify=asr: chưa bản nào đạt thì tạo
 
 temperature = 0.8         # 0.6-0.9; thấp = đều, ổn định; cao = biểu cảm hơn
 top_k = 25
+speaker_check = true      # false nếu máy ít RAM (VPS/Muse < 3 GB trống): bỏ chấm giống giọng, đỡ ~0,7 GB RAM
 precision = "fp32"        # "int8" nhanh hơn ~2 lần trên CPU có VNNI, chất lượng giảm nhẹ
 threads = 0               # 0 = mặc định; máy chung nhiều tiến trình thì đặt 2
 
