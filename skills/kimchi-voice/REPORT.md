@@ -1,6 +1,38 @@
 # Báo cáo: giọng Kim Chi chạy local (11/12/2026)
 
-## Kết luận ngắn
+## Cập nhật sau khi anh Lộc nghe: chuyển sang engine F5 (mặc định)
+Anh Lộc nghe thấy bản VieNeu bên dưới **ngả giọng Bắc**, xa giọng chị Chi hơn bản Vbee. Anh duyệt 3 mẫu F5-TTS tiếng Việt
+(hynt) là C, F và G. Skill giờ có engine `f5` (mặc định) chép giọng từ một đoạn thu thật; VieNeu vẫn giữ lại làm `--engine vieneu`.
+
+| Mẫu chép | Đoạn thu | Giây/câu (CPU 4 nhân) | Giống giọng* | CER 5 câu test | Câu khớp tuyệt đối |
+|---|---|---|---|---|---|
+| **C (mặc định)** | file 36 câu, 1 câu 5,7 s | **26-29 s** | 0,70 | 3,0% | 2/5 |
+| F | file 28 s, 2 câu 8,8 s | 36-39 s | 0,66 | 2,1% | 3/5 |
+| G | file gốc 108 s, 2 câu 11,7 s | 45-52 s | 0,66 | 3,4% | 2/5 |
+
+\* Thước đo máy ở mục "Cách đo". Trước đây nó chấm VieNeu cao hơn Vbee, trái với tai anh Lộc, nên chỉ để tham khảo.
+
+- Nạp mô hình 7 s. RAM đỉnh **3,8 GB**. Mẫu càng dài thì đọc càng chậm, vì F5 xử lý cả mẫu lẫn câu mới.
+- Lỗi Whisper bắt được gần hết là cặp âm miền Nam dễ lẫn, Whisper cũng nghe nhầm y như vậy trên giọng thật của chị Chi:
+  "nhồi" thành "nhòi", "lừng" thành "lần", "Senorita" thành "Xe Norita", "cắt" thành "các".
+- Số tiền và giờ (mẫu C), Whisper nghe lại: 70.000, 335.000, 1.280.000, "11 giờ tới 12 giờ", "thứ 2 tới thứ 6" đều đúng số.
+  Câu khó "Mực xào sa tế cay cay, chả ức gà lá lốt thơm lừng." khớp tuyệt đối (VieNeu trước đây sai câu này).
+- Dung lượng: torch CPU ~0,8 GB + f5-tts và thư viện ~1 GB + mô hình 1,35 GB + vocoder 52 MB ≈ **3,3-3,5 GB**.
+- Máy chạy được: cần **≥ 4 GB RAM trống**. Muse (6 GB) chạy được, ước 70-85 s/câu. VPS Javis (~2 GB trống) **không đủ**, giữ vieneu.
+  Có GPU thì ~1-2 s/câu.
+
+### Giấy phép engine f5: KHÔNG dùng thương mại
+- `hynt/F5-TTS-Vietnamese-ViVoice`: **CC-BY-NC-SA-4.0**. F5-TTS gốc (SWivid) cũng CC-BY-NC vì dữ liệu Emilia. Code f5-tts: MIT.
+- Video của Senorita dùng để bán cơm, tức là **dùng thương mại**. Dùng engine f5 cho video thật là trái giấy phép, trừ khi
+  xin được phép riêng của tác giả hynt.
+- Phương án hợp lệ để thương mại: (a) xin phép tác giả hynt; (b) fine-tune VieNeu (Apache-2.0) bằng giọng chị Chi
+  (mục "bước tiếp theo" bên dưới) để có giọng Nam mà vẫn thương mại được; (c) tiếp tục dùng Vbee.
+
+---
+
+## Báo cáo vòng đầu (engine VieNeu)
+
+### Kết luận ngắn
 - **Mô hình chọn: VieNeu-TTS v3 Turbo (Apache-2.0)**, nhưng dùng khác cách Muse đã thử ở 3 điểm:
   1. **Hồ sơ giọng trung bình 16 câu** của bản thu 36 câu, thay vì 1 đoạn 5-8 giây.
   2. **Không khử nhiễu mẫu trước khi trích giọng**, mà khử nhiễu đầu ra. Khử nhiễu mẫu làm mất âm sắc.

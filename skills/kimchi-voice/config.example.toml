@@ -1,10 +1,24 @@
 # Cấu hình mẫu cho kimchi-voice. Chép thành config.toml rồi sửa voice_dir.
 # Đường dẫn tương đối được tính từ vị trí file config này.
 
-# Thư mục hồ sơ giọng (chứa profile.npz). Có thể bỏ trống và dùng biến môi trường KIMCHI_VOICE_DIR.
+# Thư mục hồ sơ giọng. Có thể bỏ trống và dùng biến môi trường KIMCHI_VOICE_DIR.
+#   engine f5: chứa f5_ref.wav + f5_ref.txt (build_f5_ref.py)
+#   engine vieneu: chứa profile.npz (build_voice.py)
 voice_dir = "~/kimchi_voice"
 
-candidates = 3            # số bản tạo cho mỗi câu, chọn bản tốt nhất (1 = nhanh nhất)
+# f5: giống giọng chị Chi nhất (mẫu C/F/G anh Lộc duyệt), ~30 s/câu CPU 4 nhân, ~4 GB RAM,
+#     giấy phép KHÔNG thương mại (CC-BY-NC-SA-4.0) — xem REPORT.md.
+# vieneu: nhanh ~4 s/câu, ~2 GB RAM, Apache-2.0, nhưng nghe ngả giọng Bắc.
+engine = "f5"
+f5_nfe = 16               # f5: 16 nhanh; 32 kỹ hơn, chậm gấp đôi
+f5_speed = 1.0            # f5: tốc độ đọc (0.9 chậm hơn, 1.1 nhanh hơn)
+device = "auto"           # f5: auto | cpu | cuda
+# f5_ckpt = "/duong/dan/model_last.pt"   # bỏ trống = tự tải từ huggingface.co lần đầu
+# f5_vocab = "/duong/dan/config.json"
+
+# ---- các mục dưới đây: verify/max_cer dùng cho cả hai engine; còn lại chủ yếu cho vieneu ----
+
+candidates = 3            # vieneu: số bản mỗi câu để chọn bản tốt nhất. f5 tự dùng 1 (trừ khi verify = "asr")
 verify = "speaker"        # off | speaker | asr   (asr: nghe lại bằng Whisper, cần faster-whisper)
 asr_model = "large-v3-turbo"
 max_cer = 0.03            # với verify=asr: ngưỡng coi là đọc đúng chữ (sai quá 3% ký tự)
@@ -16,7 +30,7 @@ speaker_check = true      # false nếu máy ít RAM (VPS/Muse < 3 GB trống): 
 precision = "fp32"        # "int8" nhanh hơn ~2 lần trên CPU có VNNI, chất lượng giảm nhẹ
 threads = 0               # 0 = mặc định; máy chung nhiều tiến trình thì đặt 2
 
-denoise_output = true     # khử nhiễu đầu ra
+denoise_output = true     # vieneu: khử nhiễu đầu ra
 loudness_lufs = -16.0     # âm lượng chuẩn cho video mạng xã hội
 mp3_bitrate = "128k"
 sample_rate = 44100

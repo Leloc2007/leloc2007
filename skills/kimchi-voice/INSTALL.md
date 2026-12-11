@@ -1,16 +1,17 @@
 # Cài đặt kimchi-voice
 
-Skill gồm code (thư mục này) và **hồ sơ giọng** (`profile.npz`, `profile.json`) để riêng.
+Skill gồm code (thư mục này) và **hồ sơ giọng** để riêng: `f5_ref.wav` + `f5_ref.txt` cho engine f5 (mặc định),
+`profile.npz` + `profile.json` cho engine vieneu. Hai bộ có thể nằm chung một thư mục `~/kimchi_voice`.
 Code dùng chung cho mọi máy; hồ sơ giọng là dữ liệu cá nhân của chị Kim Chi, chỉ chép vào máy được phép, không commit vào git công khai.
 
 ## Yêu cầu chung
 
-| | Tối thiểu | Khuyến nghị |
+| | engine f5 (mặc định) | engine vieneu |
 |---|---|---|
-| CPU | 1-2 nhân x86-64 hoặc ARM64 | 4 nhân |
-| RAM | 3 GB trống (4 GB nếu bật `--verify asr`) | 8 GB |
-| GPU | không cần | CUDA ≥ 12.8 thì tự dùng, nhanh hơn nhiều |
-| Đĩa | 1,5 GB (lõi) | 3,2 GB (lõi + kiểm tra chữ bằng Whisper) |
+| CPU | 4 nhân: ~28 s/câu; 2 nhân: ~1 phút/câu | 1-2 nhân đủ, ~4-5 s/câu |
+| RAM trống | **4 GB** (5,5 GB nếu thêm `--verify asr`) | 1 GB (3 GB nếu `--verify asr`) |
+| GPU | không bắt buộc; có CUDA thì ~1-2 s/câu | không cần |
+| Đĩa | ~3,5 GB (torch CPU + f5-tts + mô hình 1,35 GB) | 1,5 GB |
 | Phần mềm | Python 3.10-3.13, ffmpeg | |
 | Mạng | chỉ lần cài đầu (pip + tải mô hình từ huggingface.co) | sau đó chạy offline |
 
@@ -23,14 +24,18 @@ cd <thư-mục-skill>/kimchi-voice
 # 2. môi trường Python riêng
 python3 -m venv .venv
 . .venv/bin/activate                       # Windows: .venv\Scripts\activate
-pip install -r requirements.txt            # lõi, ~0,8 GB, không cần PyTorch
+# engine f5 (mặc định): torch bản CPU trước cho nhẹ, rồi f5-tts
+pip install torch torchaudio --index-url https://download.pytorch.org/whl/cpu   # bỏ dòng này nếu máy có GPU
+pip install -r requirements-f5.txt
+# engine vieneu (tuỳ chọn, nhanh, không cần PyTorch)
+pip install -r requirements.txt
 pip install -r requirements-verify.txt     # tuỳ chọn: nghe lại kiểm tra chữ
 
-# 3. chép hồ sơ giọng (thư mục kimchi_voice/ có profile.npz) vào máy, ví dụ ~/kimchi_voice
+# 3. chép hồ sơ giọng (thư mục kimchi_voice/ có f5_ref.wav, f5_ref.txt, profile.npz) vào máy, ví dụ ~/kimchi_voice
 #    rồi tạo config
 cp config.example.toml config.toml         # sửa voice_dir = "~/kimchi_voice"
 
-# 4. chạy thử (lần đầu tự tải mô hình ~0,6 GB; bật verify asr tải thêm Whisper ~1,6 GB)
+# 4. chạy thử (lần đầu tự tải mô hình: f5 ~1,4 GB, vieneu ~0,6 GB; verify asr thêm Whisper ~1,6 GB)
 python scripts/kimchi_tts.py --config config.toml \
   --text "Senorita nè! Cắt đôi là thấy lòng trứng vàng ươm nha." --out test.mp3
 ```
@@ -40,7 +45,15 @@ Muốn chạy hoàn toàn offline sau khi đã tải mô hình: đặt `HF_HUB_O
 
 ## Hồ sơ giọng
 
-Hồ sơ giọng hiện tại dựng từ "Giọng Kim Chi dự phòng 36 câu.mp3" (16 câu sạch, mốc thời gian trong `assets/segments_36cau.tsv`, câu neo `38`).
+**Engine f5:** mẫu C (anh Lộc duyệt) là 1 câu 5,7 giây trong "Giọng Kim Chi dự phòng 36 câu.mp3":
+```bash
+python scripts/build_f5_ref.py --audio "Giọng Kim Chi dự phòng 36 câu.mp3" --seg 62.22-67.95 \
+  --text "Một khay cơm của Senorita có đủ đạm, rau và tinh bột tốt, ăn no mà vẫn nhẹ bụng." --out ~/kimchi_voice
+```
+Mẫu F (file 28 giây) và G (file gốc 108 giây): lệnh ở đầu `scripts/build_f5_ref.py`. Muốn giữ cả ba thì tạo 3 thư mục
+(`~/kimchi_voice`, `~/kimchi_voice_F`, `~/kimchi_voice_G`) rồi đổi bằng `--voice`.
+
+**Engine vieneu:** hồ sơ giọng hiện tại dựng từ "Giọng Kim Chi dự phòng 36 câu.mp3" (16 câu sạch, mốc thời gian trong `assets/segments_36cau.tsv`, câu neo `38`).
 Bản đã dựng sẵn nằm trong thư mục Drive "Giọng Kim Chi Senorita" (file `kimchi_voice.zip`). Giải nén ra `~/kimchi_voice`.
 
 Dựng lại từ bản thu gốc (ví dụ khi có bản thu mới, hoặc trên máy khác):
@@ -53,6 +66,9 @@ Bản thu mới: thu 20-40 câu ở phòng yên tĩnh, lập file TSV `id<TAB>gi
 ---
 
 ## Javis (VPS Linux)
+
+> VPS Javis hiện có ~2 GB RAM trống: **không đủ cho engine f5** (cần ~4 GB). Trên VPS dùng `engine = "vieneu"`
+> (đã cài, chạy được), hoặc nâng VPS lên ≥ 8 GB RAM / 2 CPU nếu muốn giọng f5 ở đó.
 
 ```bash
 sudo apt-get update && sudo apt-get install -y ffmpeg python3-venv
@@ -74,11 +90,14 @@ Muse cài skill tự viết vào `~/workspace/custom-skills/`.
 mkdir -p ~/workspace/custom-skills && cd ~/workspace/custom-skills
 # chép thư mục kimchi-voice vào đây
 cd kimchi-voice && python3 -m venv .venv && . .venv/bin/activate
-pip install -r requirements.txt          # máy Muse 6 GB RAM: lõi chạy tốt
+pip install torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+pip install -r requirements-f5.txt       # máy Muse 6 GB RAM: f5 chạy được nếu còn ≥ 4 GB trống
+pip install -r requirements.txt          # vieneu: dự phòng khi cần nhanh
 pip install -r requirements-verify.txt   # nên cài; nếu thiếu RAM thì dùng verify = "speaker"
 cp config.example.toml config.toml       # voice_dir trỏ tới hồ sơ giọng; threads = 1 hoặc 2
 ```
-- Máy Muse khoảng 1,5 CPU: ước tính chậm hơn máy thử 2,5-3 lần (xem REPORT.md). Với 5 câu/video, `--verify asr` mất vài phút; cần nhanh thì `--candidates 2 --verify speaker`.
+- Máy Muse khoảng 1,5 CPU: ước tính chậm hơn máy thử 2,5-3 lần. Engine f5 ≈ 70-85 s/câu, 5 câu ≈ 6-7 phút; chạy nền rồi làm việc khác.
+  Không bật `--verify asr` cùng f5 trên Muse (thiếu RAM). Cần gấp thì `--engine vieneu`.
 - Quy trình video: tạo `kichban.txt` (mỗi dòng 1 câu) → chạy skill → được `01.mp3`... → dựng video như cũ, không cần mở Vbee.
 
 ## Claude Code
@@ -87,7 +106,7 @@ Claude Code đọc skill ở `~/.claude/skills/<tên>/SKILL.md` (dùng cho mọi
 ```bash
 mkdir -p ~/.claude/skills && cp -r kimchi-voice ~/.claude/skills/
 cd ~/.claude/skills/kimchi-voice && python3 -m venv .venv && . .venv/bin/activate
-pip install -r requirements.txt -r requirements-verify.txt
+pip install -r requirements-f5.txt -r requirements-verify.txt   # máy không GPU: cài torch CPU trước như mục chung
 cp config.example.toml config.toml   # sửa voice_dir
 ```
 Sau đó chỉ cần nói "đọc kịch bản này bằng giọng Kim Chi"; Claude Code thấy skill qua phần mô tả trong SKILL.md và gọi script bằng `.venv/bin/python`.
@@ -99,7 +118,7 @@ Codex đọc skill cùng chuẩn SKILL.md, ở `~/.codex/skills/<tên>/` (hoặc
 ```bash
 mkdir -p ~/.codex/skills && cp -r kimchi-voice ~/.codex/skills/
 cd ~/.codex/skills/kimchi-voice && python3 -m venv .venv && . .venv/bin/activate
-pip install -r requirements.txt -r requirements-verify.txt
+pip install -r requirements-f5.txt -r requirements-verify.txt   # máy không GPU: cài torch CPU trước như mục chung
 cp config.example.toml config.toml   # sửa voice_dir
 ```
 Nếu bản Codex đang dùng chưa đọc thư mục skills, thêm vào `AGENTS.md` của dự án:
@@ -113,14 +132,15 @@ Codex chạy trong sandbox: lần đầu cần cho phép mạng để tải mô 
 ## Máy có GPU (tuỳ chọn)
 
 ```bash
-pip install torch==2.8.0 torchaudio==2.8.0 --index-url https://download.pytorch.org/whl/cu128
-pip install "transformers==4.57.6"
-pip install -r requirements.txt -r requirements-verify.txt
+pip install torch torchaudio --index-url https://download.pytorch.org/whl/cu128
+pip install -r requirements-f5.txt -r requirements-verify.txt
 ```
-VieNeu tự chuyển sang GPU; Whisper (`--verify asr`) cũng tự dùng GPU. Một câu còn dưới 1-2 giây.
+F5 tự dùng GPU (`device = "auto"`), Whisper cũng vậy. Một câu còn khoảng 1-2 giây; có thể đặt `f5_nfe = 32` cho kỹ hơn.
 
 ## Xử lý sự cố
 - `Thiếu ffmpeg`: cài ffmpeg như trên.
-- `Không thấy hồ sơ giọng`: kiểm tra `voice_dir` hoặc `KIMCHI_VOICE_DIR` trỏ đúng thư mục có `profile.npz`.
+- `Không thấy hồ sơ giọng` / `Không thấy f5_ref.wav`: kiểm tra `voice_dir` hoặc `KIMCHI_VOICE_DIR` trỏ đúng thư mục.
+- Bị tắt giữa chừng (`Killed`) với f5: thiếu RAM, cần ≥ 4 GB trống; dùng `--engine vieneu`.
+- Tải mô hình f5 bị treo: đặt `HF_HUB_DISABLE_XET=1` (script đã tự đặt) và cho phép các host `*.hf.co`, `*.xethub.hf.co`.
 - Tải mô hình lỗi 403/timeout: máy cần ra được `huggingface.co` lần đầu.
 - Mã thoát 2: có câu nghe lại không khớp chữ sau 6 lần thử. Sửa câu (tách ngắn, viết rõ số) hoặc nghe kiểm tra trước khi dùng.

@@ -1,8 +1,12 @@
 #!/usr/bin/env python3
 """kimchi_tts.py — đọc văn bản tiếng Việt bằng giọng nhân bản của chị Kim Chi, chạy local.
 
-Engine: VieNeu-TTS v3 Turbo (Apache-2.0), chạy CPU qua ONNX Runtime, tự dùng GPU nếu có CUDA.
-Hồ sơ giọng (voice profile) tạo bằng build_voice.py từ bản thu của chị Kim Chi.
+Hai engine (chọn bằng `engine` trong config hoặc --engine):
+  f5      F5-TTS tiếng Việt (hynt), chép giọng từ một đoạn thu mẫu. Giọng giống chị Chi nhất (anh Lộc
+          duyệt mẫu C/F/G). CHẬM trên CPU (~30 s/câu), cần ~4 GB RAM. Giấy phép KHÔNG thương mại.
+  vieneu  VieNeu-TTS v3 Turbo (Apache-2.0, dùng thương mại được), nhanh (~4 s/câu CPU, ~2 GB RAM),
+          nhưng nghe ngả giọng Bắc.
+Hồ sơ giọng: build_f5_ref.py (f5) hoặc build_voice.py (vieneu), từ bản thu của chị Kim Chi.
 
 Ví dụ:
   python kimchi_tts.py --voice /path/kimchi_voice --text "Senorita nè!" --out cau1.mp3
@@ -30,6 +34,13 @@ sys.path.insert(0, str(HERE))
 from vi_normalize import normalize  # noqa: E402
 
 DEFAULTS = {
+    "engine": "f5",             # f5 | vieneu
+    "f5_nfe": 16,               # f5: số bước giải mã; 32 = kỹ hơn, chậm gấp đôi
+    "f5_speed": 1.0,            # f5: tốc độ đọc
+    "f5_cfg": 2.0,
+    "f5_ckpt": "",              # f5: đường dẫn checkpoint có sẵn (bỏ trống = tự tải từ HuggingFace)
+    "f5_vocab": "",
+    "device": "auto",           # f5: auto | cpu | cuda
     "voice_dir": "",            # thư mục hồ sơ giọng (profile.npz + profile.json)
     "candidates": 3,            # số bản tạo cho mỗi câu, chọn bản tốt nhất
     "max_candidates": 6,        # verify=asr: nếu chưa bản nào khớp chữ thì tạo thêm tới số này
@@ -88,6 +99,15 @@ def cosine(a, b):
 class KimChiVoice:
     def __init__(self, cfg):
         self.cfg = cfg
+        self.engine = cfg.get("engine", "f5")
+        self._asr = None
+        if self.engine == "f5":
+            from f5_engine import F5Engine
+            t = time.time()
+            self.f5 = F5Engine(cfg, cfg["voice_dir"])
+            self.load_s = time.time() - t
+            self.tts = None
+            return
         vd = Path(cfg["voice_dir"]).expanduser()
         if not (vd / "profile.npz").exists():
             sys.exit(f"Không thấy hồ sơ giọng: {vd}/profile.npz (tạo bằng build_voice.py, hoặc đặt voice_dir / KIMCHI_VOICE_DIR)")
@@ -136,6 +156,11 @@ class KimChiVoice:
     # ---------- tạo 1 câu ----------
     def _one(self, text, tmpdir, idx):
         import soundfile as sf
+        if self.engine == "f5":
+            w, sr = self.f5.infer(text)
+            out = Path(tmpdir) / f"c{idx}.wav"
+            sf.write(out, w, sr)
+            return out
         w = self.tts.infer(text, voice=self.voice, temperature=self.cfg["temperature"],
                            top_k=self.cfg["top_k"], apply_watermark=bool(self.cfg.get("watermark")))
         raw = Path(tmpdir) / f"c{idx}_raw.wav"
@@ -213,6 +238,8 @@ def main():
     ap.add_argument("--config", help="file cấu hình .toml hoặc .json")
     ap.add_argument("--candidates", type=int, help="số bản tạo mỗi câu để chọn bản tốt nhất")
     ap.add_argument("--verify", choices=["off", "speaker", "asr"], help="cách chấm để chọn bản tốt nhất")
+    ap.add_argument("--engine", choices=["f5", "vieneu"], help="f5 (giống giọng nhất, chậm) | vieneu (nhanh)")
+    ap.add_argument("--nfe", type=int, help="f5: số bước giải mã (16 mặc định, 32 kỹ hơn)")
     ap.add_argument("--report", help="ghi báo cáo JSON (thời gian, điểm) ra file này")
     a = ap.parse_args()
 
@@ -225,6 +252,14 @@ def main():
         cfg["candidates"] = a.candidates
     if a.verify:
         cfg["verify"] = a.verify
+    if a.engine:
+        cfg["engine"] = a.engine
+    if a.nfe:
+        cfg["f5_nfe"] = a.nfe
+    if cfg.get("engine", "f5") == "f5":
+        cfg["speaker_check"] = False  # f5 chép thẳng đoạn mẫu, không có bộ chấm giống giọng riêng
+        if not a.candidates and cfg.get("verify") != "asr":
+            cfg["candidates"] = 1
     if cfg.get("verify") == "asr":
         try:
             import faster_whisper  # noqa: F401

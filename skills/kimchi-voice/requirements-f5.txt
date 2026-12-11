@@ -1,0 +1,7 @@
+# Engine f5 (mặc định, giọng giống chị Chi nhất). Cần PyTorch.
+# Máy không GPU: cài torch bản CPU TRƯỚC cho nhẹ (~0,8 GB thay vì ~5 GB bản CUDA):
+#   pip install torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+f5-tts==1.2.0
+soundfile>=0.12
+numpy>=1.24
+huggingface_hub>=0.23

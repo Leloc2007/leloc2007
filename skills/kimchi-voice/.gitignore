@@ -8,3 +8,4 @@ clips/
 config.toml
 .venv/
 __pycache__/
+f5_ref.txt
