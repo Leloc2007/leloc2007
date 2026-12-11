@@ -1,0 +1,2 @@
+# Tuỳ chọn: nghe lại bằng Whisper để kiểm tra đọc đúng chữ (--verify asr, verify_text.py)
+faster-whisper>=1.1

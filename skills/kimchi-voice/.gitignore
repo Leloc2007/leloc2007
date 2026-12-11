@@ -1,0 +1,10 @@
+# Dữ liệu cá nhân của chị Kim Chi — không bao giờ commit
+*.mp3
+*.wav
+*.npz
+profile.json
+kimchi_voice/
+clips/
+config.toml
+.venv/
+__pycache__/

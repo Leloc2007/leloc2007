@@ -1,0 +1,28 @@
+# Cấu hình mẫu cho kimchi-voice. Chép thành config.toml rồi sửa voice_dir.
+# Đường dẫn tương đối được tính từ vị trí file config này.
+
+# Thư mục hồ sơ giọng (chứa profile.npz). Có thể bỏ trống và dùng biến môi trường KIMCHI_VOICE_DIR.
+voice_dir = "~/kimchi_voice"
+
+candidates = 3            # số bản tạo cho mỗi câu, chọn bản tốt nhất (1 = nhanh nhất)
+verify = "speaker"        # off | speaker | asr   (asr: nghe lại bằng Whisper, cần faster-whisper)
+asr_model = "large-v3-turbo"
+max_cer = 0.03            # với verify=asr: ngưỡng coi là đọc đúng chữ (sai quá 3% ký tự)
+max_candidates = 6        # với verify=asr: chưa bản nào đạt thì tạo thêm tới số này; vẫn chưa đạt -> mã thoát 2
+
+temperature = 0.8         # 0.6-0.9; thấp = đều, ổn định; cao = biểu cảm hơn
+top_k = 25
+precision = "fp32"        # "int8" nhanh hơn ~2 lần trên CPU có VNNI, chất lượng giảm nhẹ
+threads = 0               # 0 = mặc định; máy chung nhiều tiến trình thì đặt 2
+
+denoise_output = true     # khử nhiễu đầu ra
+loudness_lufs = -16.0     # âm lượng chuẩn cho video mạng xã hội
+mp3_bitrate = "128k"
+sample_rate = 44100
+pad_ms = 80               # giữ 80 ms lặng đầu/cuối câu cho dễ ghép video
+
+southern_numbers = true   # 70.000 -> "bảy chục ngàn"; false -> "bảy mươi nghìn"
+watermark = false         # true: gắn watermark Perth không nghe thấy (cần: pip install resemble-perth torch)
+
+[replacements]            # sửa cách đọc từ cụ thể: "từ trong kịch bản" = "cách đọc"
+# "Healthy" = "hen-thi"
