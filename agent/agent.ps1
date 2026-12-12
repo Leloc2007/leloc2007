@@ -20,7 +20,7 @@ param(
     [string]$Dir = "$env:ProgramData\KidGuard"
 )
 $ErrorActionPreference = 'Stop'
-$Version = '1.4.1'
+$Version = '1.4.2'
 $ConfigFile = Join-Path $Dir 'agent.json'
 $CacheFile = Join-Path $Dir 'cache.json'
 $LogFile = Join-Path $Dir 'agent.log'
@@ -217,59 +217,136 @@ function Show-Notice([string]$text) {
 # ---------- nhắc uống nước ----------
 # {ten} = tên con, {phut} = số phút giữa hai lần nhắc
 $WaterMsgs = @(
-    '{ten} ơi, đến giờ uống nước rồi! Uống vài ngụm nhé.'
-    'Nghỉ tay chút nào {ten}, đi uống một ly nước đi con.'
-    '{ten} ơi, não cũng cần nước để học giỏi đó. Uống nước nha!'
-    'Ting ting! Nhắc {ten}: uống nước ngay và luôn nhé.'
-    '{ten} đã uống nước chưa? Chưa thì uống liền nha con.'
-    'Cơ thể {ten} đang cần nước đó. Đứng dậy uống nước rồi quay lại nhé!'
-    '{phut} phút trôi qua rồi, {ten} uống một ngụm nước cho mát nha.'
-    '{ten} ơi, uống nước xong nhìn ra xa một chút cho mắt nghỉ nhé.'
-    'Bố mẹ nhắc {ten}: uống nước đều đặn để luôn khoẻ mạnh nha.'
-    'Thử thách nhỏ cho {ten}: uống hết nửa ly nước trong 1 phút!'
-    '{ten} giỏi lắm, giờ thưởng cho mình một ly nước mát nào.'
-    'Uống nước đi {ten} ơi, đầu óc sẽ tỉnh táo hơn đó.'
-    'Nhắc nhẹ {ten}: ly nước đang chờ con đó.'
-    '{ten} ơi, đứng dậy vươn vai, uống nước rồi ngồi tiếp nha.'
-    'Đã đến giờ nạp nước cho {ten} rồi!'
-    '{ten} có biết cơ thể mình khoảng 2/3 là nước không? Uống thêm nước nào!'
-    'Ngồi máy lâu rồi đó {ten}. Uống nước và cho mắt nghỉ 1 phút nha.'
-    'Một ngụm nước bây giờ sẽ giúp {ten} tập trung hơn đó.'
-    '{ten} ơi, bình nước của con đâu rồi? Uống vài ngụm nha.'
-    'Bố mẹ thương {ten}, nhớ uống nước nhé con!'
-    'Pin của {ten} sắp yếu rồi, sạc lại bằng một ly nước nào!'
-    '{ten} ơi, đợi khát mới uống là cơ thể đã thiếu nước rồi đó. Uống ngay nhé.'
-    'Giờ giải lao! {ten} uống nước, đi lại vài bước rồi quay lại nha.'
-    '{ten} nhớ uống nước lọc nha, hạn chế nước ngọt con nhé.'
-    'Cây cần nước để lớn, {ten} cũng vậy. Uống nước nào!'
-    '{ten} ơi, uống mỗi lần một ít, nhiều lần trong ngày là tốt nhất đó.'
-    'Siêu anh hùng {ten} cần nạp năng lượng: một ly nước!'
-    '{ten} uống nước xong thì chớp mắt 10 lần cho mắt đỡ mỏi nhé.'
-    'Đồng hồ nước báo giờ: {ten} uống nước thôi!'
-    '{ten} ngồi thẳng lưng, uống ngụm nước, rồi tiếp tục nha.'
-    'Uống nước nhé {ten}! Bố mẹ sẽ rất vui nếu con nhớ uống đều.'
-    'Ực ực ực... {ten} uống ba ngụm nước thật to nào!'
+    '🎮 {ten} ơi, thanh máu đang tụt! Uống nước để hồi máu nào 💧❤️'
+    '🔋 Pin của {ten} còn 10%... Sạc lại bằng vài ngụm nước nha! ⚡'
+    '🕹️ Nhiệm vụ mới: {ten} uống vài ngụm nhỏ thật từ từ. Phần thưởng: +100 sức khoẻ 🏆'
+    '💧 Level up! {ten} uống nước xong là lên cấp liền 🚀'
+    '👾 Boss "Cơn Khát" xuất hiện! {ten} tung chiêu Uống Nước hạ gục nó 💦'
+    '🧪 {ten} hết mana rồi! Nạp vài ngụm nước để tung chiêu tiếp ✨'
+    '🏆 Mở khoá thành tựu "Chiến binh uống nước". {ten} nhận ngay nha! 💧'
+    '⏸️ Tạm dừng 1 phút thôi {ten}, đi uống nước rồi quay lại nha 🎮'
+    '💾 Game đã tự lưu! {ten} yên tâm đi uống nước nha 💧😉'
+    '🛡️ Giáp chống khát của {ten} sắp vỡ. Uống nước để hồi giáp! 💦'
+    '🎁 Rương báu mở ra... bên trong là vài ngụm nước mát cho {ten}! 🎉'
+    '🎲 Tung xúc xắc trúng ô "Uống nước"! {ten} uống vài ngụm nha 😆'
+    '💥 Combo bất bại: {ten} uống từ từ từng ngụm, lần nào cũng nhớ! 😎💧'
+    '💧 Hết nước chấm! À không, {ten} vẫn còn ly nước để uống nè 😂'
+    '🚨 Ét ô ét! Cơ thể {ten} đang kêu cứu: "Cho xin miếng nước!" 💦'
+    '🤔 Ủa alo? {ten} uống nước chưa đó? Khum uống là khum được nha 😜'
+    '😎 Đỉnh nóc, kịch trần, bay phấp phới: {ten} uống nước đều mỗi ngày! 🚀'
+    '🦆 Dảk dảk! Bạn vịt nhắc {ten} đi uống nước nè 💧'
+    '💯 10 điểm không có nhưng: {ten} đi uống nước ngay và luôn! ✅'
+    '🙈 Ơ kìa {ten}, ly nước đang buồn vì bị bỏ quên kìa 🥺'
+    '🏃 Gét gô {ten}! Chạy ra uống nước rồi quay lại nào 💨'
+    '📢 Alo alo, đài phát thanh Nước Lọc xin nhắc: {ten} uống nước nha! 🎤'
+    '😤 Cơn khát nói: "Tui sẽ quay lại!" {ten} đáp: "Tui uống đều rồi nha!" 💧😎'
+    '🤯 Sự thật gây sốc: {ten} chưa uống nước {phut} phút rồi đó! 💦'
+    '👑 Chúa tể uống nước gọi tên {ten}! Lên ngôi bằng vài ngụm nước nào 💧'
+    '😴 Não {ten} đang ngáp ngáp... đánh thức bằng vài ngụm nước nè! 💧🧠'
+    '🎶 Uống nước đi, uống nước đi, la la la... {ten} hát theo nào! 💧'
+    '🐌 Từ từ thôi {ten}, uống từng ngụm nhỏ là chuẩn không cần chỉnh 👌'
+    '🐳 Cá voi bơi giữa đại dương, còn {ten} chỉ cần vài ngụm mỗi lần thôi! 💧'
+    '🐸 Ếch con nhảy tới nhắc {ten}: "Uống nước đi, ộp ộp!" 💦'
+    '🐶 Cún con vẫy đuôi chờ {ten} đi uống nước đó! 🐾💧'
+    '🐱 Mèo con meo meo: "{ten} ơi, uống nước rồi chơi với tui!" 💧'
+    '🐧 Chim cánh cụt lạch bạch đi uống nước, {ten} đi cùng không? 💦'
+    '🐢 Rùa con chậm mà chắc: uống nước đều đặn giống {ten} nha! 💧'
+    '🦖 Khủng long {ten} gầm "Gràooo!"... khát rồi đó! Uống từ từ từng ngụm nha! 💦'
+    '🐬 Cá heo khen {ten} thông minh! Muốn thông minh hơn? Uống nước! 💧🧠'
+    '🐵 Khỉ con đu dây qua nhắc {ten}: "Ụ ụ á á, uống nước đi!" 💧'
+    '🦄 Kỳ lân nhỏ thì thầm: uống nước xong {ten} sẽ có phép thuật đó ✨💧'
+    '🐹 Hamster chạy bánh xe mệt quá đi uống nước. {ten} cũng nghỉ chút nha 💦'
+    '🐘 Voi con hút nước bằng vòi từ từ, {ten} cũng uống từ từ nha! 😂💧'
+    '🦉 Cú mèo thông thái dạy: "Muốn học giỏi thì {ten} uống đủ nước nha" 📚💧'
+    '🦸 Siêu anh hùng {ten} cần nạp sức mạnh: vài ngụm nước! 💪💧'
+    '✨ Bùm! Phép thuật biến {ten} thành người khoẻ nhất nhà: uống nước! 💧'
+    '⚡ Sức mạnh tia chớp của {ten} cần nước để sạc. Uống nào! 💦'
+    '🏰 Hiệp sĩ {ten} ơi, giếng nước thần đang chờ bạn ghé qua đó 💧🛡️'
+    '🧙 Phù thuỷ nhỏ {ten} cần nước để luyện phép. Uống nào! ✨💧'
+    '💪 Muốn khoẻ như siêu nhân thì {ten} uống nước liền tay! 🦸💦'
+    '👀 Mắt {ten} mỏi rồi! Uống nước, nhìn ra xa 20 giây cho mắt nghỉ nha 🌳'
+    '😊 Uống nước nhớ nguồn, nhớ cả... uống nước đều! {ten} uống vài ngụm nha 💧'
+    '🔬 Thí nghiệm khoa học: {ten} uống nước ➜ kết quả: tỉnh táo hơn! 🧪'
+    '🧮 Bài toán: ngụm nhỏ + uống đều = {ten} khoẻ x2! 💪💧'
+    '⏰ {phut} phút trôi qua rồi đó {ten}! Tới giờ uống nước rồi 💧'
+    '📚 Bí kíp học giỏi số 1: uống nước đều. {ten} làm ngay nè! 💧✏️'
+    '✅ Chữ ĐÚNG nè {ten}: uống từng ngụm nhỏ, từ từ thôi nha 💧'
+    '📏 Chữ ĐỦ nè {ten}: mỗi lần một chút, cả ngày cộng lại là đủ 💦'
+    '🔁 Chữ ĐỀU nè {ten}: cứ tới giờ là uống vài ngụm, ngày nào cũng vậy 🗓️'
+    '👏 Hôm nay {ten} uống nước mấy lần rồi? Thêm vài ngụm nữa cho đều nha! 💦'
+    '🥰 Ba mẹ thương {ten} nhiều lắm, nhớ uống nước đều cho khoẻ nha! 💧❤️'
+    '🤗 Một cái ôm từ ba mẹ và vài ngụm nước mát cho {ten} nè! 💧'
+    '🌟 {ten} là nhà vô địch uống nước của nhà mình! Giữ vững nha 💪'
+    '🧠 Nhớ thần chú nha {ten}: Đúng, Đủ, Đều! Giờ uống vài ngụm nào 💯'
+    '⏳ Đừng đợi khát mới uống nha {ten}, uống đều mới là đỉnh! 😎💧'
+    '💙 Mỗi lần một chút, uống đều cả ngày! {ten} làm liền nha 💧✨'
+)
+# câu bài học về nước (đúng, đủ, đều): hiện bằng mẫu "Bài học nhỏ"
+$WaterLessons = @(
+    '💧 Bài học nhỏ: cơ thể người có khoảng 60 đến 70% là nước đó {ten}!'
+    '🚚 Nước như xe tải nhỏ, chở dưỡng chất và oxy đi khắp người {ten} 💧'
+    '🌡️ Nước giúp cơ thể giữ nhiệt độ vừa phải. Trời nóng {ten} nhớ uống đều hơn nha ☀️'
+    '🧠 Thiếu nước có thể làm mệt, đau đầu, khó tập trung. Vài ngụm nước giúp {ten} học tốt nè 💡'
+    '🧮 Công thức nước: mỗi 10 kg cân nặng cần khoảng 0,4 đến 0,7 lít nước mỗi ngày 💧'
+    '⚖️ Ví dụ bạn nặng 20 kg cần khoảng 0,8 đến 1,4 lít mỗi ngày, tính cả nước trong thức ăn 📏'
+    '🤔 {ten} hỏi ba mẹ cân nặng của mình rồi thử tính lượng nước theo công thức nha 🧮'
+    '🍉 Canh, sữa, dưa hấu, cam cũng góp nước cho {ten}, nhưng vẫn cần uống nước đều nha 💧'
+    '🥇 Nước lọc là nhà vô địch! {ten} chọn nước lọc hoặc nước đun sôi để nguội nha 💧'
+    '🥤 Nước ngọt có ga nhiều đường lắm, không thay được nước lọc đâu {ten} 😅'
+    '🍭 Trà sữa, nước trái cây đóng chai ngọt lắm, {ten} uống lâu lâu thôi nha 💧'
+    '🚫 Nước tăng lực và cà phê không dành cho bạn nhỏ đâu {ten} ơi! Chọn nước lọc nha 💧'
+    '🏃 Chơi thể thao đổ mồ hôi? {ten} uống vài ngụm trước, trong và sau khi chơi nha 💦'
+    '🧂 Mồ hôi mang theo nước và điện giải như natri, kali. Vận động nhiều {ten} nhớ uống đều nha!'
+    '📅 Lịch uống đều: sáng, giữa buổi, trưa, chiều, tối, mỗi lần vài ngụm là chuẩn! 💧'
+    '🎒 Để sẵn bình nước bên mình, {ten} muốn uống lúc nào cũng tiện nha 💧'
+    '🌙 Uống nhiều vào ban ngày, buổi tối vài ngụm nhỏ thôi cho ngủ ngon nha {ten} 😴'
+    '📝 Cuối ngày {ten} thử đếm xem hôm nay mình uống nước mấy lần nha! 💧'
+    '🌱 Cây không được tưới nước sẽ héo. {ten} cũng cần nước mỗi ngày để lớn khoẻ nha 💧'
+    '❤️ Trái tim {ten} có khoảng 70% là nước đó, uống đều cho tim vui nha 💧'
+    '🧠 Bộ não có tới khoảng 83% là nước! Vài ngụm nước giúp não {ten} nhanh nhạy 💡'
+    '🦴 Đến xương cũng có khoảng 30% là nước đó {ten}, bất ngờ chưa! 😲'
+    '🧹 Cơ thể dọn rác qua hơi thở, mồ hôi, đi tiểu, đi nặng. Nước giúp {ten} dọn sạch hơn!'
+    '🦵 Nước giúp các khớp trơn tru, {ten} chạy nhảy dẻo dai hơn 🤸'
+    '✨ Uống nước đều giúp da {ten} mềm mịn, không khô nẻ 😊'
+    '🍚 Nấu cơm thiếu nước thì cơm sống, cơ thể thiếu nước thì mệt. {ten} uống vài ngụm nha 😆'
+    '🌍 Nơi nào có nước là có sự sống. {ten} uống nước để tràn đầy sức sống nha 💪'
+    '😋 Uống nước đều giúp bụng {ten} tiêu hoá tốt, đi vệ sinh dễ dàng hơn'
+    '😗 Mẹo uống đúng: ngậm nước, đẩy qua hai bên má vài lần rồi nuốt từ từ nha {ten} 💧'
+    '⏰ Uống khi chưa khát mới là đúng! Khát là cơ thể đã thiếu nước rồi đó {ten} 💦'
+    '🌡️ Nước không nóng quá, không lạnh quá, vừa vừa là ngon nhất {ten} ơi 😊'
+    '🌟 4 giờ vàng uống nước: ngủ dậy, trước bữa ăn, trước khi tắm, trước khi đi ngủ ⏰'
+    '🍽️ Sắp tới bữa thì {ten} uống vài ngụm trước, còn trong lúc ăn uống ít thôi nha 😋'
+    '🛁 Trước khi tắm, {ten} uống vài ngụm nước cho cơ thể sẵn sàng nha 💧'
+    '🛌 Trước khi đi ngủ một chút, {ten} uống vài ngụm nhỏ rồi ngủ ngon nha 😴'
+    '💎 Nước tốt cho {ten}: nước lọc, nước đun sôi để nguội, nước khoáng. Chọn ngay nha! 💧'
+    '💙 Nước là dinh dưỡng số 1! {ten} nhớ uống đúng, đủ, đều mỗi ngày nha 💧'
 )
 $script:WaterBag = New-Object System.Collections.Generic.List[string]
 $script:WaterLast = ''
+$script:WaterIsLesson = $false
+$script:WaterName = 'con'
 $script:WaterNext = 0
 function Get-WaterText($w) {
     $name = ([string]$w.name).Trim(); if (-not $name) { $name = 'con' }
     $mins = [int]$w.minutes; if ($mins -le 0) { $mins = 15 }
-    $all = @($WaterMsgs) + @($w.custom | Where-Object { "$_".Trim() } | ForEach-Object { "$_".Trim() })
+    $all = @($WaterMsgs) + @($WaterLessons | ForEach-Object { '@@' + $_ }) + @($w.custom | Where-Object { "$_".Trim() } | ForEach-Object { "$_".Trim() })
     # túi xáo trộn: dùng hết các câu rồi mới lặp lại, và không lặp đúng câu vừa nhắc
     if ($script:WaterBag.Count -eq 0) {
         foreach ($m in ($all | Sort-Object { Get-Random })) { $script:WaterBag.Add($m) }
         if ($script:WaterBag.Count -gt 1 -and $script:WaterBag[0] -eq $script:WaterLast) { $script:WaterBag.Reverse() }
     }
     $pick = $script:WaterBag[0]; $script:WaterBag.RemoveAt(0); $script:WaterLast = $pick
+    $script:WaterIsLesson = $pick.StartsWith('@@'); if ($script:WaterIsLesson) { $pick = $pick.Substring(2) }
+    $script:WaterName = $name
     return $pick.Replace('{ten}', $name).Replace('{phut}', [string]$mins)
 }
 function Show-Water($w) {
     $text = Get-WaterText $w
     Write-Log "Nhắc uống nước: $text"
     if ($DryRun) { return }
-    [IO.File]::WriteAllText($MessageFile, "#water`n$text", (New-Object Text.UTF8Encoding $true))
+    # dòng đầu: #water|lesson=0/1|name=tên con (notify.ps1 chọn mẫu cửa sổ theo đó)
+    $head = '#water|lesson=' + [int]$script:WaterIsLesson + '|name=' + $script:WaterName
+    [IO.File]::WriteAllText($MessageFile, "$head`n$text", (New-Object Text.UTF8Encoding $true))
     Start-ScheduledTask -TaskPath $TaskPath -TaskName 'KidGuard-Notify' -ErrorAction SilentlyContinue
 }
 # Con đang dùng máy: có người đăng nhập và màn hình không khoá
