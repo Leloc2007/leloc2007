@@ -1,7 +1,8 @@
-# KidGuard – Tổng quan dự án (v1.4.2)
+# KidGuard – Tổng quan dự án (v1.4.3)
 
 ## Lịch sử phiên bản
 
+- **1.4.3** (13/12/2026): thay 20 câu vui trong `$WaterMsgs` (trùng ý / yếu) bằng 20 câu nhắc các bé đứng dậy đi lấy nước (ly sạch, nước lọc, không bấm vòi nước nóng). Tổng vẫn 100 câu: 63 câu vui (trong đó 20 câu đi lấy nước) + 37 câu bài học.
 - **1.4.2** (12/12/2026): 100 câu nhắc uống nước mới theo đúng, đủ, đều (anh Lộc duyệt): `$WaterMsgs` 63 câu vui có icon + `$WaterLessons` 37 câu bài học về nước (Bài 16, Bài 2). Dòng đầu message.txt thành `#water|lesson=0/1|name=Tên`. notify.ps1 chọn ngẫu nhiên 1 trong 9 mẫu cửa sổ (mát lạnh, nhiệm vụ game, bạn thú, tên lửa, đại dương, truyện tranh, cầu vồng, khủng long, robot neon); câu bài học luôn dùng mẫu 10 "Bài học nhỏ". Cửa sổ đếm ngược 10 giây (số giây góc phải + thanh/chấm/chữ) rồi tự đóng, trước là 2 phút. Emoji trong WinForms vẫn trắng đen.
 - **1.4.1** (08/12/2026): bỏ tuỳ chọn `always`, nhắc uống nước luôn chạy kể cả khi máy đang bị chặn mạng (theo yêu cầu của anh Lộc: đơn giản, không cần nhiều lựa chọn).
 - **1.4** (08/12/2026): nhắc uống nước. Mỗi máy có `water = {enabled, minutes (5–120, mặc định 15), name (mặc định tên máy dạng Tin/Kim/Phong), custom[] (≤30 câu riêng của bố mẹ, hỗ trợ {ten})}`. Agent đếm giờ khi có người đăng nhập và không khoá màn hình (không có LogonUI); ra ngoài điều kiện thì đếm lại từ đầu. 32 câu có sẵn (`$WaterMsgs`, hỗ trợ `{ten}`, `{phut}`) + câu riêng, xáo trộn kiểu túi bốc thăm: hết vòng mới lặp, không lặp câu vừa nhắc. Hiện bằng notify.ps1: dòng đầu `#water` → cửa sổ xanh có nút "Con uống rồi ✓", tự đóng sau 2 phút. Lệnh `water` = nút "Thử nhắc ngay".
