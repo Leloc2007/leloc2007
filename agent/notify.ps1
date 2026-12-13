@@ -130,7 +130,7 @@ if ($text.StartsWith('#water')) {
     return
 }
 
-[System.Windows.Forms.MessageBox]::Show($text, 'Tin nhắn từ Bố Mẹ',
+[System.Windows.Forms.MessageBox]::Show($text, 'Tin nhắn từ Ba Mẹ',
     [System.Windows.Forms.MessageBoxButtons]::OK,
     [System.Windows.Forms.MessageBoxIcon]::Information,
     [System.Windows.Forms.MessageBoxDefaultButton]::Button1,
